@@ -543,6 +543,7 @@ table.vend-table thead th.vend-total-col{background:var(--c-mayorista)!important
 <!-- CONTROLES -->
 <nav id="topnav">
   <button onclick="showTab('comp',this)" class="tabnav-btn act" style="--tc:#1C7C8C">Comparativa YTD</button>
+  <button onclick="showTab('compusd',this)" class="tabnav-btn" style="--tc:#2A6B53">YTD USD</button>
   <button onclick="showTab('fact',this)" class="tabnav-btn" style="--tc:#4472c4">Facturación</button>
   <button onclick="showTab('evol',this)" class="tabnav-btn" style="--tc:#3f5f8f">Evolución FC/Mg/C.fin</button>
   <button onclick="showTab('eventos',this)" class="tabnav-btn" style="--tc:#D4537E">Eventos/Ferias</button>
@@ -562,24 +563,25 @@ table.vend-table thead th.vend-total-col{background:var(--c-mayorista)!important
 <div id="periodoBar" style="padding:12px 2px 0"></div>
 <!-- SECCIÓN 0: COMPARATIVA YTD 2025 vs 2026 -->
 <div class="sec" id="secYTD">
-  <div class="sec-hdr"><i class="ti ti-chart-histogram"></i>Comparativa YTD · 2025 vs 2026 <span class="sec-sub">· facturación Total s/IVA acumulada al cierre</span></div>
+  <div class="sec-hdr"><i class="ti ti-chart-histogram"></i><span id="ytdHdrT">Comparativa YTD · 2025 vs 2026</span> <span class="sec-sub" id="ytdHdrS">· facturación Total s/IVA acumulada al cierre</span></div>
   <div id="cmpChips" class="cmp-chips"></div>
   <div class="mg4" id="ytdKpis" style="margin-bottom:.85rem;grid-template-columns:repeat(5,minmax(0,1fr))"></div>
   <div style="display:flex;flex-direction:column;gap:1.3rem">
     <div class="cp">
-      <div class="st" style="font-size:18px"><i class="ti ti-chart-bar"></i>Facturación por mes · 2025 ajustado IPC vs 2026</div>
-      <div class="leg" style="justify-content:center;margin:2px 0 10px 0;font-size:13.5px"><span class="li"><span class="ld" style="background:#cfd4da"></span>2025 aj. IPC</span><span class="li"><span class="ld" style="background:#7BA7DE"></span>2026</span><span class="li"><span class="ldn" style="background:#3e9e6e"></span>Crec. real %</span></div>
+      <div class="st" style="font-size:18px"><i class="ti ti-chart-bar"></i><span id="ytdChT">Facturación por mes · 2025 ajustado IPC vs 2026</span></div>
+      <div class="leg" style="justify-content:center;margin:2px 0 10px 0;font-size:13.5px"><span class="li"><span class="ld" style="background:#cfd4da"></span><span id="ytdLg25">2025 aj. IPC</span></span><span class="li"><span class="ld" style="background:#7BA7DE"></span>2026</span><span class="li"><span class="ldn" style="background:#3e9e6e"></span><span id="ytdLgG">Crec. real %</span></span></div>
       <div style="display:flex;align-items:stretch"><div id="cYTDaxis" style="position:relative;flex:0 0 68px;height:320px"></div><div style="overflow-x:auto;overflow-y:hidden;padding-bottom:4px;flex:1 1 auto;min-width:0"><div id="cYTDbox" style="position:relative;height:320px;width:100%"><canvas id="cYTD"></canvas></div></div></div>
-      <div style="text-align:center;font-size:12px;color:#5b6472;margin-top:2px">Bajo cada mes: <span style="color:#c0392b;font-weight:700">rojo</span> = cuánto falta para igualar el 2025 ajustado · <span style="color:#2a8c5a;font-weight:700">verde</span> = excedente facturado.</div>
+      <div style="text-align:center;font-size:12px;color:#5b6472;margin-top:2px">Bajo cada mes: <span style="color:#c0392b;font-weight:700">rojo</span> = cuánto falta para igualar el 2025 <span id="ytdFt25">ajustado</span> · <span style="color:#2a8c5a;font-weight:700">verde</span> = excedente facturado.</div>
     </div>
     <div class="prov-table-wrap" id="ytdTableWrap"></div>
+    <div class="prov-table-wrap" id="usdTcWrap" style="display:none"></div>
   </div>
 </div>
 
 <!-- SECCIÓN 0b: COMPARATIVA POR RUBRO/PROVEEDOR 2025 vs 2026 -->
 <div class="sec" id="secRPComp">
   <div class="rp-sticky">
-    <div class="sec-hdr"><i class="ti ti-table"></i>YTD por Rubro / Proveedor <span class="sec-sub">· por canal · 2025 vs 2026 · facturación ajustada por IPC</span><button onclick="toggleRP25()" title="Cargar comparativo 2025" style="margin-left:8px;background:none;border:none;color:#b8bcc4;cursor:pointer;font-size:13px;padding:2px 4px;vertical-align:middle"><i class="ti ti-settings"></i></button></div>
+    <div class="sec-hdr"><i class="ti ti-table"></i>YTD por Rubro / Proveedor <span class="sec-sub" id="rpHdrS">· por canal · 2025 vs 2026 · facturación ajustada por IPC</span><button onclick="toggleRP25()" title="Cargar comparativo 2025" style="margin-left:8px;background:none;border:none;color:#b8bcc4;cursor:pointer;font-size:13px;padding:2px 4px;vertical-align:middle"><i class="ti ti-settings"></i></button></div>
     <div id="rpPeriodBox"></div>
   </div>
   <div id="rp25Import" style="display:none;margin:6px 0 12px;border:1px dashed #bfc4cc;border-radius:10px;padding:8px 12px;background:var(--bg2,#f7f8fa);flex-wrap:wrap;align-items:center;gap:10px;font-size:12px">
@@ -2513,20 +2515,24 @@ function renderYTD(){
   if(typeof DATA_D==='undefined') return;
   const MN=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
   const MNF=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+  // YTD USD: misma solapa, convertida al dólar de pricing de cada mes (sin IPC)
+  const _usd=!!ytdUsd, fmt=_usd?fmtYtdUsd:_fmtArsG, ipcFactor=_usd?function(){return 1;}:_ipcFactorG, ipcEstim=_usd?function(){return false;}:_ipcEstimG;
+  const _k=(y,mm)=>{ if(!_usd) return 1; const t=usdTc(y+'-'+mm); return t?1/t:0; };
+  const _tcf=(y,mm)=>{ const t=usdTc(y+'-'+mm); return t?('$'+t.toLocaleString('es-AR')):'—'; };
   const nd={},m26={};
-  for(const d in DATA_D){if(d.slice(0,4)!=='2026')continue;const mm=d.slice(5,7);nd[mm]=(nd[mm]||0)+1;let t=0;const dw=DATA_D[d];for(const r in dw){const rw=dw[r];for(const c in rw)t+=rw[c].tv||0;}m26[mm]=(m26[mm]||0)+t;}
+  for(const d in DATA_D){if(d.slice(0,4)!=='2026')continue;const mm=d.slice(5,7);nd[mm]=(nd[mm]||0)+1;let t=0;const dw=DATA_D[d];for(const r in dw){const rw=dw[r];for(const c in rw)t+=rw[c].tv||0;}m26[mm]=(m26[mm]||0)+t*_k('2026',mm);}
   const _now=new Date(), _curYM=_now.getFullYear()+'-'+String(_now.getMonth()+1).padStart(2,'0');
   const av=['01','02','03','04','05','06','07','08','09','10','11','12'].filter(mm=>nd[mm]>=1 && ('2026-'+mm)!==_curYM);
   const _selFut=(cmpSel!=='YTD') && !av.includes(cmpSel); // mes próximo seleccionado (sin 2026): solo 2025 nom + aj.IPC
-  const rows=av.map(mm=>{const i=parseInt(mm);const v25=_ytd25(i,mm);return{mm,i,mn:MN[i-1],v25,v25a:v25*ipcFactor(mm),v26:m26[mm]||0};});
+  const rows=av.map(mm=>{const i=parseInt(mm);const v25=_ytd25(i,mm)*_k('2025',mm);return{mm,i,mn:MN[i-1],v25,v25a:v25*ipcFactor(mm),v26:m26[mm]||0};});
   // ── Extensión hasta diciembre (solo tarjetas y gráfico): meses PRÓXIMOS (sin 2026 cerrado) con el 2025 aj. ESTIMADO (rosa). El % de crecimiento sigue solo sobre meses cerrados; se recalcula al entrar oct/nov/dic 2026. ──
   const _closed=new Set(av), _lastC=av.length?av[av.length-1]:'00';
   const _futuros=(cmpSel==='YTD')?['01','02','03','04','05','06','07','08','09','10','11','12'].filter(mm=>mm>_lastC && !_closed.has(mm) && _ytd25(parseInt(mm,10),mm)>0):[];
   const avExt=av.concat(_futuros);
-  const rowsExt=avExt.map(mm=>{const i=parseInt(mm,10);const v25=_ytd25(i,mm);const esF=!_closed.has(mm);return{mm,i,mn:MN[i-1],v25,v25a:v25*ipcFactor(mm),v26:esF?null:(m26[mm]||0),est:esF};});
+  const rowsExt=avExt.map(mm=>{const i=parseInt(mm,10);const v25=_ytd25(i,mm)*_k('2025',mm);const esF=!_closed.has(mm);return{mm,i,mn:MN[i-1],v25,v25a:v25*ipcFactor(mm),v26:esF?null:(m26[mm]||0),est:esF};});
   let s25=0,s25a=0,s26=0,per;
   if(cmpSel==='YTD'){rows.forEach(r=>{s25+=r.v25;s25a+=r.v25a;s26+=r.v26;});per='YTD '+(rows.length?(rows[0].mn+'–'+rows[rows.length-1].mn):'');}
-  else{const i=parseInt(cmpSel),mm=cmpSel;s25=_ytd25(i,mm);s25a=s25*ipcFactor(mm);s26=m26[mm]||0;per=MN[i-1];}
+  else{const i=parseInt(cmpSel),mm=cmpSel;s25=_ytd25(i,mm)*_k('2025',mm);s25a=s25*ipcFactor(mm);s26=m26[mm]||0;per=MN[i-1];}
   const dif=s26-s25a,gr=s25a?((s26-s25a)/s25a*100):0;
   const ipcPct=s25?((s25a/s25-1)*100):0;const estimIPC=(cmpSel==='YTD'?rows.some(r=>ipcEstim(r.mm)):ipcEstim(cmpSel));
   renderCmpChips();
@@ -2539,14 +2545,14 @@ function renderYTD(){
   // 2025 desde EVOL_2025 (fallback RP2025_CANAL sin giftcard hasta re-subir el 2025). RUBROPROV_D/RP2025_CANAL
   // excluyen la giftcard porque rpClasificar no la clasifica.
   const _D26MAP={Web:'web',LSI:'lsi',LBE:'lbe',ALC:'alc',Lett:'lett',LND:'lnd'};
-  const _canal26={}; for(const dd in DATA_D){ if(dd.slice(0,4)!=='2026') continue; const _mx=dd.slice(5,7); const _dw=DATA_D[dd]; for(const rb in _dw){ const _rw=_dw[rb]; for(const cnx in _rw){ const _ckx=_D26MAP[cnx]; if(!_ckx) continue; if(!_canal26[_mx])_canal26[_mx]={}; _canal26[_mx][_ckx]=(_canal26[_mx][_ckx]||0)+(_rw[cnx].tv||0); } } }
+  const _canal26={}; for(const dd in DATA_D){ if(dd.slice(0,4)!=='2026') continue; const _mx=dd.slice(5,7); const _dw=DATA_D[dd]; for(const rb in _dw){ const _rw=_dw[rb]; for(const cnx in _rw){ const _ckx=_D26MAP[cnx]; if(!_ckx) continue; if(!_canal26[_mx])_canal26[_mx]={}; _canal26[_mx][_ckx]=(_canal26[_mx][_ckx]||0)+(_rw[cnx].tv||0)*_k('2026',_mx); } } }
   const _hasEv25=(typeof EVOL_2025!=='undefined' && EVOL_2025 && Object.keys(EVOL_2025).length>0);
   const _tv25c=(mm,ck)=>{ if(_hasEv25 && EVOL_2025[mm] && EVOL_2025[mm][ck]) return EVOL_2025[mm][ck].tv||0; let t=0; const c25=((typeof RP2025_CANAL!=='undefined'&&RP2025_CANAL[mm])||{})[ck]||{}; for(const cat in c25){ t+=c25[cat].tv||0; } return t; };
   const chData=CH_DEF.map(([ck,lbl])=>{let v25=0,v25a=0,v25aC=0,v26=0;
-    chMonthsF.forEach(mm=>{const f=ipcFactor(mm); const tv=_tv25c(mm,ck); v25+=tv; v25a+=tv*f; if(_closed.has(mm)) v25aC+=tv*f;});
+    chMonthsF.forEach(mm=>{const f=ipcFactor(mm); const tv=_tv25c(mm,ck)*_k('2025',mm); v25+=tv; v25a+=tv*f; if(_closed.has(mm)) v25aC+=tv*f;});
     chMonths.forEach(mm=>{ v26 += (_canal26[mm]&&_canal26[mm][ck])?_canal26[mm][ck]:0; });
     return {ck,lbl,v25,v25a,v25aC,v26,fut:(chMonthsF.length>chMonths.length),col:(CH_LIGHT[COBR_CMAP[ck]]||'#4472c4')};});
-  const chHtml='<div style="font-size:11.5px;font-weight:700;color:var(--txt2);margin:14px 0 6px"><i class="ti ti-building-store" style="font-size:12px;vertical-align:-1px;margin-right:4px"></i>Por canal · '+per+(_selFut?' · nominal 2025 · aj. IPC estimado':' · nominal 2025 · aj. IPC · 2026 · crec. real')+'</div>'
+  const chHtml='<div style="font-size:11.5px;font-weight:700;color:var(--txt2);margin:14px 0 6px"><i class="ti ti-building-store" style="font-size:12px;vertical-align:-1px;margin-right:4px"></i>Por canal · '+per+(_usd?' · 2025 USD · 2026 USD · crecimiento en USD':(_selFut?' · nominal 2025 · aj. IPC estimado':' · nominal 2025 · aj. IPC · 2026 · crec. real'))+'</div>'
     +'<div style="display:grid;grid-template-columns:repeat('+CH_DEF.length+',minmax(0,1fr));gap:8px">'+chData.map(function(d){
       var has=d.v25aC>0; var g=has?((d.v26-d.v25aC)/d.v25aC*100):0;
       var badge=has?((g>=0?'+':'')+g.toFixed(1)+'%'):(d.v26>0?'Nuevo':'—');
@@ -2556,8 +2562,8 @@ function renderYTD(){
       return '<div style="background:var(--bg);border:1px solid '+chTint(d.col,0.55)+';border-top:4px solid '+d.col+';border-radius:10px;padding:8px 10px">'
         +'<div style="font-size:12.5px;font-weight:800;color:'+d.col+';white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+d.lbl+'</div>'
         +'<div style="font-size:9px;font-weight:600;color:#c0392b;line-height:1.2;min-height:22px;margin-bottom:4px">'+(CH_NOTE[d.ck]||'')+'</div>'
-        +'<div style="font-size:10px;color:var(--txt2)">2025 nom.'+(d.fut?' (año)':'')+'</div><div style="font-size:11.5px;color:#565b64;font-weight:700;margin-bottom:3px">'+(d.v25>0?fmt(d.v25):'—')+'</div>'
-        +'<div style="font-size:10px;color:var(--txt2)">'+ajLbl+'</div><div style="font-size:11.5px;color:'+(isEst?'#c0609a':'#565b64')+';font-weight:700;margin-bottom:3px">'+(d.v25a>0?fmt(d.v25a):'—')+'</div>'
+        +'<div style="font-size:10px;color:var(--txt2)">'+(_usd?'2025 USD':'2025 nom.')+(d.fut?' (año)':'')+'</div><div style="font-size:11.5px;color:#565b64;font-weight:700;margin-bottom:3px">'+(d.v25>0?fmt(d.v25):'—')+'</div>'
+        +(_usd?'':'<div style="font-size:10px;color:var(--txt2)">'+ajLbl+'</div><div style="font-size:11.5px;color:'+(isEst?'#c0609a':'#565b64')+';font-weight:700;margin-bottom:3px">'+(d.v25a>0?fmt(d.v25a):'—')+'</div>')
         +(_selFut?'':('<div style="font-size:10px;color:var(--txt2)">2026'+(d.fut?' <span style="color:var(--txt2)">· YTD</span>':'')+'</div><div style="font-size:12.5px;color:'+d.col+';font-weight:800">'+fmt(d.v26)+'</div>'
           +'<div style="margin-top:5px"><span style="background:'+bbg+';color:'+bcol+';font-size:11.5px;font-weight:800;border-radius:6px;padding:2px 7px">'+badge+'</span>'+(d.fut?'<span style="font-size:8px;color:var(--txt2);margin-left:4px">crec. YTD</span>':'')+'</div>'))
       +'</div>';
@@ -2565,23 +2571,23 @@ function renderYTD(){
   const _yk=document.getElementById('ytdKpis');_yk.style.display='block';
   _yk.innerHTML=`
     <div style="display:flex;gap:.7rem;align-items:stretch;flex-wrap:wrap">
-      <div class="mc" style="flex:.8;min-width:150px;display:flex;flex-direction:column;justify-content:center;background:#f7e9d7!important;border:1px solid #d08a3c!important"><div class="ml2" style="color:#c8873c">IPC acum. aplicado · ${per}</div><div class="mv" style="color:#c8873c!important;font-size:26px!important">+${ipcPct.toFixed(1)}%</div><div class="ms">interanual INDEC${estimIPC?' · estim.':''} · ajusta el 2025</div></div>
-      <div class="mc" style="flex:1.5;min-width:185px;background:#f2f3f5!important;border:1px solid #b8bec6!important"><div class="ml2" style="color:#6f757e;min-height:72px"><span style="font-size:24px;font-weight:800;display:block;line-height:1;letter-spacing:.5px;margin-bottom:4px">2025</span>Facturación Total ajustado IPC · ${cmpSel==='YTD'?per.replace('YTD ',''):per}${cmpSel==='YTD'?'<br>YTD':''}</div><div class="mv" style="color:#6f757e!important;font-size:30px!important">${fmt(s25a)}</div><div class="ms" style="font-size:14px;font-weight:400;color:#6f757e;margin-top:3px">nominal: ${fmt(s25)}</div></div>
-      ${_selFut?'':`<div class="mc" style="flex:1.5;min-width:185px;background:#faeaf4!important;border:1px solid #d98fc4!important"><div class="ml2" style="color:#b0468f;min-height:72px"><span style="font-size:24px;font-weight:800;display:block;line-height:1;letter-spacing:.5px;margin-bottom:4px">2026</span>Facturación Total · ${cmpSel==='YTD'?per.replace('YTD ',''):per}${cmpSel==='YTD'?'<br>YTD':''}</div><div class="mv" style="color:#b0468f!important;font-size:30px!important">${fmt(s26)}</div><div class="ms">Total s/IVA</div></div>
+      ${_usd?'':`<div class="mc" style="flex:.8;min-width:150px;display:flex;flex-direction:column;justify-content:center;background:#f7e9d7!important;border:1px solid #d08a3c!important"><div class="ml2" style="color:#c8873c">IPC acum. aplicado · ${per}</div><div class="mv" style="color:#c8873c!important;font-size:26px!important">+${ipcPct.toFixed(1)}%</div><div class="ms">interanual INDEC${estimIPC?' · estim.':''} · ajusta el 2025</div></div>`}
+      <div class="mc" style="flex:1.5;min-width:185px;background:#f2f3f5!important;border:1px solid #b8bec6!important"><div class="ml2" style="color:#6f757e;min-height:72px"><span style="font-size:24px;font-weight:800;display:block;line-height:1;letter-spacing:.5px;margin-bottom:4px">2025</span>Facturación Total ${_usd?'en USD':'ajustado IPC'} · ${cmpSel==='YTD'?per.replace('YTD ',''):per}${cmpSel==='YTD'?'<br>YTD':''}</div><div class="mv" style="color:#6f757e!important;font-size:30px!important">${fmt(s25a)}</div><div class="ms" style="font-size:14px;font-weight:400;color:#6f757e;margin-top:3px">${_usd?'al dólar de pricing de cada mes':('nominal: '+fmt(s25))}</div></div>
+      ${_selFut?'':`<div class="mc" style="flex:1.5;min-width:185px;background:#faeaf4!important;border:1px solid #d98fc4!important"><div class="ml2" style="color:#b0468f;min-height:72px"><span style="font-size:24px;font-weight:800;display:block;line-height:1;letter-spacing:.5px;margin-bottom:4px">2026</span>Facturación Total · ${cmpSel==='YTD'?per.replace('YTD ',''):per}${cmpSel==='YTD'?'<br>YTD':''}</div><div class="mv" style="color:#b0468f!important;font-size:30px!important">${fmt(s26)}</div><div class="ms">Total s/IVA${_usd?' · en USD':''}</div></div>
       <div style="flex:1;min-width:150px;display:flex;flex-direction:column;gap:.6rem">
-        <div class="mc" style="flex:1;display:flex;flex-direction:column;justify-content:center;background:#edf7f1!important;border:1px solid #69c39c!important;border-left:5px solid #69c39c!important"><div class="ml2" style="color:#3e9e6e">Crecimiento real · ${per}</div><div class="mv" style="color:${gr>=0?'#3e9e6e':'#d85a30'}!important;font-size:22px!important">${gr>=0?'+':''}${gr.toFixed(1)}%</div><div class="ms">2026 vs 2025 ajustado IPC</div></div>
-        <div class="mc" style="flex:1;display:flex;flex-direction:column;justify-content:center;background:#edf7f1!important;border:1px solid #69c39c!important;border-left:5px solid #69c39c!important"><div class="ml2" style="color:#3e9e6e">Variación real (pesos)</div><div class="mv" style="color:${dif>=0?'#3e9e6e':'#d85a30'}!important;font-size:17px!important">${dif>=0?'+':''}${fmt(dif)}</div><div class="ms">2026 vs 2025 ajustado IPC</div></div>
+        <div class="mc" style="flex:1;display:flex;flex-direction:column;justify-content:center;background:#edf7f1!important;border:1px solid #69c39c!important;border-left:5px solid #69c39c!important"><div class="ml2" style="color:#3e9e6e">Crecimiento ${_usd?'en USD':'real'} · ${per}</div><div class="mv" style="color:${gr>=0?'#3e9e6e':'#d85a30'}!important;font-size:22px!important">${gr>=0?'+':''}${gr.toFixed(1)}%</div><div class="ms">2026 vs 2025 ${_usd?'en USD':'ajustado IPC'}</div></div>
+        <div class="mc" style="flex:1;display:flex;flex-direction:column;justify-content:center;background:#edf7f1!important;border:1px solid #69c39c!important;border-left:5px solid #69c39c!important"><div class="ml2" style="color:#3e9e6e">${_usd?'Variación (USD)':'Variación real (pesos)'}</div><div class="mv" style="color:${dif>=0?'#3e9e6e':'#d85a30'}!important;font-size:17px!important">${dif>=0?'+':''}${fmt(dif)}</div><div class="ms">2026 vs 2025 ${_usd?'en USD':'ajustado IPC'}</div></div>
       </div>`}
     </div>`+chHtml;
   const body=rows.map(r=>{const dv=r.v26-r.v25a,g=r.v25a?((r.v26-r.v25a)/r.v25a*100):0,sel=cmpSel===r.mm;
-    return `<tr${sel?' style="background:var(--info-bg);font-weight:600"':''}><td style="text-align:center">${MNF[r.i-1]}</td><td style="text-align:center;color:#a0a6ae">${fmt(r.v25)}</td><td style="text-align:center;color:#565b64">${fmt(r.v25a)}</td><td style="text-align:center;color:#b0468f;font-weight:600">${fmt(r.v26)}</td><td style="text-align:center;color:${dv>=0?'#3e9e6e':'#d85a30'};font-weight:600">${dv>=0?'+':''}${fmt(dv)}</td><td style="text-align:center;color:${g>=0?'#3e9e6e':'#d85a30'};font-weight:600">${g>=0?'+':''}${g.toFixed(1)}%</td></tr>`;}).join('');
+    return `<tr${sel?' style="background:var(--info-bg);font-weight:600"':''}><td style="text-align:center">${MNF[r.i-1]}</td>${_usd?`<td style="text-align:center;color:#a0a6ae">${_tcf('2025',r.mm)}</td><td style="text-align:center;color:#565b64">${fmt(r.v25)}</td><td style="text-align:center;color:#a0a6ae">${_tcf('2026',r.mm)}</td>`:`<td style="text-align:center;color:#a0a6ae">${fmt(r.v25)}</td><td style="text-align:center;color:#565b64">${fmt(r.v25a)}</td>`}<td style="text-align:center;color:#b0468f;font-weight:600">${fmt(r.v26)}</td><td style="text-align:center;color:${dv>=0?'#3e9e6e':'#d85a30'};font-weight:600">${dv>=0?'+':''}${fmt(dv)}</td><td style="text-align:center;color:${g>=0?'#3e9e6e':'#d85a30'};font-weight:600">${g>=0?'+':''}${g.toFixed(1)}%</td></tr>`;}).join('');
   let t25=0,t25a=0,t26=0;rows.forEach(r=>{t25+=r.v25;t25a+=r.v25a;t26+=r.v26;});const tg=t25a?((t26-t25a)/t25a*100):0;
-  document.getElementById('ytdTableWrap').innerHTML=`<div class="prov-title" style="padding:2px 14px;font-size:16px">Comparación facturación mes a mes</div>
-    <div style="overflow-x:auto"><table class="prov-table"><thead><tr><th style="text-align:center">Mes</th><th style="text-align:center">2025 nominal</th><th style="text-align:center">2025 Aj. IPC</th><th style="text-align:center">2026</th><th style="text-align:center">Var $ real</th><th style="text-align:center">Crec. real</th></tr></thead>
-    <tbody>${body}<tr class="cobr-total-row" style="background:#d3d7dd;font-weight:800;font-size:15.5px"><td style="text-align:center">YTD</td><td style="text-align:center;color:#a0a6ae">${fmt(t25)}</td><td style="text-align:center;color:#565b64">${fmt(t25a)}</td><td style="text-align:center;color:#b0468f">${fmt(t26)}</td><td style="text-align:center;color:${(t26-t25a)>=0?'#3e9e6e':'#d85a30'}">${(t26-t25a)>=0?'+':''}${fmt(t26-t25a)}</td><td style="text-align:center;color:${tg>=0?'#3e9e6e':'#d85a30'}">${tg>=0?'+':''}${tg.toFixed(1)}%</td></tr></tbody></table></div>
-    <div style="font-size:12.5px;color:var(--txt2);margin-top:.4rem;padding:0 14px">2025 ajustado por IPC interanual INDEC (por mes). Var. y crecimiento calculados sobre el 2025 ajustado.</div>`;
+  document.getElementById('ytdTableWrap').innerHTML=`<div class="prov-title" style="padding:2px 14px;font-size:16px">Comparación facturación mes a mes${_usd?' · en USD':''}</div>
+    <div style="overflow-x:auto"><table class="prov-table"><thead><tr><th style="text-align:center">Mes</th>${_usd?`<th style="text-align:center">Dólar 2025</th><th style="text-align:center">2025 USD</th><th style="text-align:center">Dólar 2026</th><th style="text-align:center">2026 USD</th><th style="text-align:center">Var USD</th><th style="text-align:center">Crec. USD</th>`:`<th style="text-align:center">2025 nominal</th><th style="text-align:center">2025 Aj. IPC</th><th style="text-align:center">2026</th><th style="text-align:center">Var $ real</th><th style="text-align:center">Crec. real</th>`}</tr></thead>
+    <tbody>${body}<tr class="cobr-total-row" style="background:#d3d7dd;font-weight:800;font-size:15.5px"><td style="text-align:center">YTD</td>${_usd?`<td></td><td style="text-align:center;color:#565b64">${fmt(t25)}</td><td></td>`:`<td style="text-align:center;color:#a0a6ae">${fmt(t25)}</td><td style="text-align:center;color:#565b64">${fmt(t25a)}</td>`}<td style="text-align:center;color:#b0468f">${fmt(t26)}</td><td style="text-align:center;color:${(t26-t25a)>=0?'#3e9e6e':'#d85a30'}">${(t26-t25a)>=0?'+':''}${fmt(t26-t25a)}</td><td style="text-align:center;color:${tg>=0?'#3e9e6e':'#d85a30'}">${tg>=0?'+':''}${tg.toFixed(1)}%</td></tr></tbody></table></div>
+    <div style="font-size:12.5px;color:var(--txt2);margin-top:.4rem;padding:0 14px">${_usd?'Cada mes (2025 y 2026) convertido al dólar de pricing de ese mes. Sin ajuste por IPC.':'2025 ajustado por IPC interanual INDEC (por mes). Var. y crecimiento calculados sobre el 2025 ajustado.'}</div>`;
   const labels=rowsExt.map(r=>MNF[r.i-1]),d25a=rowsExt.map(r=>Math.round(r.v25a)),d26=rowsExt.map(r=>r.est?null:Math.round(r.v26)),dg=rowsExt.map(r=>r.est?null:(r.v25a?+(((r.v26-r.v25a)/r.v25a*100).toFixed(1)):0));
-  const d25aCols=rowsExt.map(r=>r.est?'#E6A9C7':'#cfd4da'); // rosa = 2025 aj. estimado (oct-dic)
+  const d25aCols=rowsExt.map(r=>(r.est&&!_usd)?'#E6A9C7':'#cfd4da'); // rosa = 2025 aj. estimado (oct-dic)
   if(ytdChart)ytdChart.destroy();
   const _cb=document.getElementById('cYTDbox');if(_cb)_cb.style.minWidth='100%'; // año completo sin scroll horizontal
   const ytdBarVals={id:'ytdBarVals',afterDatasetsDraw(ch){const cx=ch.ctx;cx.save();
@@ -2601,7 +2607,7 @@ function renderYTD(){
       if(pt&&vp!=null){let pb=pt.y-8;if(tops.length){const st=Math.min.apply(null,tops),sb=Math.max.apply(null,bots);if((pb-CH<=sb)&&(pb>=st))pb=st-4;}chip(pt.x,pb,(vp>=0?'+':'')+vp+'%','#3e9e6e','#ffffff','800 12px Calibri,"Segoe UI",sans-serif',null);}
     });cx.restore();}};
   // Faltante bajo cada mes: cuánto falta para igualar el 2025 aj.IPC (rojo) o excedente (verde). Meses estimados sin 2026 → '—'.
-  const _abbr=v=>{const s=v<0?'-':'';v=Math.abs(v);if(v>=1e9)return s+'$'+(v/1e9).toFixed(1).replace('.',',')+'B';if(v>=1e6)return s+'$'+Math.round(v/1e6)+'M';if(v>=1e3)return s+'$'+Math.round(v/1e3)+'K';return s+'$'+Math.round(v);};
+  const _sy=_usd?'US$ ':'$';const _abbr=v=>{const s=v<0?'-':'';v=Math.abs(v);if(v>=1e9)return s+_sy+(v/1e9).toFixed(1).replace('.',',')+'B';if(v>=1e6)return s+_sy+Math.round(v/1e6)+'M';if(v>=1e3)return s+_sy+Math.round(v/1e3)+'K';return s+_sy+Math.round(v);};
   const ytdFaltante={id:'ytdFaltante',afterDraw(ch){const xs=ch.scales.x;if(!xs)return;const cx=ch.ctx;cx.save();const yT=ch.height-12;cx.textAlign='center';cx.textBaseline='middle';
     ch.data.labels.forEach((_,i)=>{const r=rowsExt[i];if(!r)return;const px=xs.getPixelForValue(i);
       if(r.est||r.v26==null){cx.fillStyle='#9aa0a6';cx.font='600 10px Calibri,"Segoe UI",sans-serif';cx.fillText('—',px,yT);return;}
@@ -2609,12 +2615,18 @@ function renderYTD(){
       cx.fillText((pos?'+':'−')+_abbr(Math.abs(gap)),px,yT);});
     cx.restore();}};
   ytdChart=new Chart(document.getElementById('cYTD').getContext('2d'),{type:'bar',data:{labels,datasets:[
-    {type:'bar',label:'2025 aj. IPC',data:d25a,backgroundColor:d25aCols,borderRadius:3,order:2,yAxisID:'yL',categoryPercentage:0.86,barPercentage:0.98,maxBarThickness:200},
+    {type:'bar',label:_usd?'2025 USD':'2025 aj. IPC',data:d25a,backgroundColor:d25aCols,borderRadius:3,order:2,yAxisID:'yL',categoryPercentage:0.86,barPercentage:0.98,maxBarThickness:200},
     {type:'bar',label:'2026',data:d26,backgroundColor:'#7BA7DE',borderRadius:3,order:3,yAxisID:'yL',categoryPercentage:0.86,barPercentage:0.98,maxBarThickness:200},
-    {type:'line',label:'Crec. real %',data:dg,borderColor:'#3e9e6e',backgroundColor:'#3e9e6e',pointBackgroundColor:'#3e9e6e',pointRadius:4,tension:0.3,borderWidth:2.5,order:1,yAxisID:'yG'}
+    {type:'line',label:_usd?'Crec. USD %':'Crec. real %',data:dg,borderColor:'#3e9e6e',backgroundColor:'#3e9e6e',pointBackgroundColor:'#3e9e6e',pointRadius:4,tension:0.3,borderWidth:2.5,order:1,yAxisID:'yG'}
   ]},plugins:[ytdBarVals,ytdFaltante],options:{responsive:true,maintainAspectRatio:false,layout:{padding:{top:24,bottom:28}},plugins:{legend:{display:false},tooltip:{callbacks:{label(c){return c.dataset.type==='line'?` Crec.: ${c.raw>=0?'+':''}${c.raw}%`:` ${c.dataset.label}: ${fmt(c.raw)}`;}}}},
     scales:{yL:{position:'left',ticks:{display:false},border:{display:false},grid:{color:'rgba(30,42,56,.07)'}},yG:{position:'right',display:false},x:{ticks:{font:{size:13,weight:'700'},color:'#333'},grid:{display:false}}}}});
   if(_cb&&_cb.parentElement){const _o=_cb.parentElement;requestAnimationFrame(()=>{_o.scrollLeft=_o.scrollWidth;const axCol=document.getElementById('cYTDaxis');if(axCol&&ytdChart.scales.yL){const sc=ytdChart.scales.yL;axCol.innerHTML='';sc.ticks.forEach(t=>{const y=sc.getPixelForValue(t.value);const el=document.createElement('div');el.textContent=fmt(t.value);el.style.cssText='position:absolute;right:5px;top:'+y+'px;transform:translateY(-50%);font-size:9px;color:var(--txt2);white-space:nowrap';axCol.appendChild(el);});}});}
+  try{ const _T=(id,t)=>{const e=document.getElementById(id);if(e)e.textContent=t;};
+    _T('ytdHdrT',_usd?'Comparativa YTD en USD · 2025 vs 2026':'Comparativa YTD · 2025 vs 2026');
+    _T('ytdHdrS',_usd?'· facturación Total s/IVA convertida al dólar de pricing de cada mes':'· facturación Total s/IVA acumulada al cierre');
+    _T('ytdChT',_usd?'Facturación por mes en USD · 2025 vs 2026':'Facturación por mes · 2025 ajustado IPC vs 2026');
+    _T('ytdLg25',_usd?'2025 USD':'2025 aj. IPC'); _T('ytdLgG',_usd?'Crec. USD %':'Crec. real %'); _T('ytdFt25',_usd?'en USD':'ajustado');
+    const _w=document.getElementById('usdTcWrap'); if(_w) _w.style.display=_usd?'':'none'; }catch(e){}
 }
 function renderCmpChips(){
   const nd={};for(const d in DATA_D){if(d.slice(0,4)==='2026'){const mm=d.slice(5,7);nd[mm]=(nd[mm]||0)+1;}}
@@ -2650,6 +2662,30 @@ function ipcFactor(mm){var a=IPC_IDX["2025-"+mm],b=IPC_IDX["2026-"+mm]; if(a&&b)
   return 1.324; }
 // Un mes está "estimado" si no tiene su propio IPC 2026 publicado (usa el del mes anterior)
 function ipcEstim(mm){ return !!IPC_ESTIM["2026-"+mm] || !IPC_IDX["2026-"+mm]; }
+// ══ YTD USD ══ Dólar de PRICING por mes (hoja "Variables" del Pricing de cada mes, Dropbox Pricing/LISTAS DE PRECIOS).
+// USD_TC_DEF = valores cargados en el código; USD_TC = correcciones hechas desde la tablita (se guardan en Supabase).
+// Para sumar un mes nuevo: agregarlo acá o cargarlo en la tablita de la solapa YTD USD + "Guardar en Supabase".
+var USD_TC_DEF={"2025-01":1126,"2025-02":1126,"2025-03":1126,"2025-04":1190,"2025-05":1190,"2025-06":1190,"2025-07":1190,"2025-08":1320,"2025-09":1420,"2025-10":1420,"2025-11":1420,"2025-12":1420,
+  "2026-01":1460,"2026-02":1460,"2026-03":1460,"2026-04":1460,"2026-05":1460,"2026-06":1460,"2026-07":1460,"2026-08":1460,"2026-09":1490,"2026-10":1510,"2026-11":1530,"2026-12":1600};
+var USD_TC={};
+var ytdUsd=false;
+function usdTc(ym){ var v=+((USD_TC&&USD_TC[ym])||USD_TC_DEF[ym]||0); return v>0?v:0; }
+function fmtYtdUsd(v){ var s=v<0?'-':''; return s+'US$ '+Math.round(Math.abs(v)).toLocaleString('es-AR'); }
+function _fmtArsG(v){ return fmt(v); }
+function _ipcFactorG(mm){ return ipcFactor(mm); }
+function _ipcEstimG(mm){ return ipcEstim(mm); }
+function setUsdTc(ym,val){ var v=parseFloat(String(val).replace(/\./g,'').replace(',','.')); if(!USD_TC) USD_TC={};
+  if(!(v>0) || v===USD_TC_DEF[ym]){ delete USD_TC[ym]; } else { USD_TC[ym]=v; }
+  try{renderYTD();}catch(e){} try{renderRPCompare();}catch(e){} renderUsdTc(); }
+function renderUsdTc(){ var w=document.getElementById('usdTcWrap'); if(!w) return;
+  var MN=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+  var cell=function(y,i){ var ym=y+'-'+(i<9?'0':'')+(i+1), t=usdTc(ym), ed=!!(USD_TC&&USD_TC[ym]);
+    return '<td style="text-align:center;padding:5px 4px"><input type="text" inputmode="decimal" value="'+(t?t.toLocaleString('es-AR'):'')+'" placeholder="falta" onchange="setUsdTc(\''+ym+'\',this.value)" title="'+(ed?'Corregido a mano (original: '+(USD_TC_DEF[ym]||'—')+')':'Dólar de pricing')+'" style="width:62px;text-align:center;font:inherit;font-weight:700;border:1px solid '+(t?(ed?'#d08a3c':'#d8dade'):'#c0392b')+';border-radius:6px;padding:3px 2px;background:'+(ed?'#fdf3e3':'#fff')+';color:'+(y==='2026'?'#1f4f8f':'#565b64')+'"></td>'; };
+  var row=function(y){ var h='<tr><td style="text-align:center;font-weight:800">'+y+'</td>'; for(var i=0;i<12;i++) h+=cell(y,i); return h+'</tr>'; };
+  w.innerHTML='<div class="prov-title" style="padding:2px 14px;font-size:16px;text-align:center">Dólar de pricing por mes · 2025 y 2026</div>'
+    +'<div style="overflow-x:auto"><table class="prov-table"><thead><tr><th style="text-align:center">Año</th>'+MN.map(function(m){return '<th style="text-align:center">'+m+'</th>';}).join('')+'</tr></thead><tbody>'+row('2025')+row('2026')+'</tbody></table></div>'
+    +'<div style="font-size:12.5px;color:var(--txt2);margin-top:.4rem;padding:0 14px;text-align:center">Pesos por dólar, tomado de la hoja “Variables” del Pricing de cada mes. Se puede corregir acá mismo (queda en naranja); para que lo vean todos, tocá “Guardar en Supabase”.</div>';
+}
 var RP2025_CANAL = {};
 var RP2025M = {};
 // Evolución 2025 por canal/mes para la pestaña Evolución FC/Mg/C.fin: { mm: { canalKey: {tv,fc,cmv,cfBase,cfCost} } }
@@ -2660,6 +2696,9 @@ const RP_PROVDESC={'ILUMINACION IMPORTADA':'Ancient + Bright + Advanced + Syl Ho
 const RP_ORDER=['ILUMINACION IMPORTADA','ILUMINACION NACIONAL','ILUMINACION INALAMBRICA','SILLAS IMPORTADAS','REPOSERAS IMPORTADAS','MUEBLES NACIONALES','PROVEEDOR NACIONAL','DECO/NAVIDAD/BAZAR IMPORTADO','DECO/BAZAR FABRICA'];
 function renderRPCompare(){
   if(typeof RUBROPROV_D==='undefined') return;
+  const _usd=!!ytdUsd, fmt=_usd?fmtYtdUsd:_fmtArsG, ipcFactor=_usd?function(){return 1;}:_ipcFactorG, ipcEstim=_usd?function(){return false;}:_ipcEstimG;
+  const _k=(y,mm)=>{ if(!_usd) return 1; const t=usdTc(y+'-'+mm); return t?1/t:0; };
+  const _tcf=(y,mm)=>{ const t=usdTc(y+'-'+mm); return t?('$'+t.toLocaleString('es-AR')):'—'; };
   const _nowRC=new Date(), _curYMrc=_nowRC.getFullYear()+'-'+String(_nowRC.getMonth()+1).padStart(2,'0');
   const _rubAv=Object.keys(RUBROPROV_D).filter(k=>/^2026-(0[1-9]|1[0-2])$/.test(k) && k!==_curYMrc).map(k=>k.slice(5,7)).sort();
   const months = cmpSel==='YTD' ? (_rubAv.length?_rubAv:['01']) : [cmpSel];
@@ -2678,13 +2717,13 @@ function renderRPCompare(){
     const r25={},r25a={},r26={};
     // Para un canal, comparar SOLO los meses en que tuvo actividad en 2026 (evita comparar contra meses donde el canal ya cerró/no existía). El total (sin filtro) usa todos los meses.
     const active = ckFilter ? months.filter(mm=>{const cc=RUBROPROV_D['2026-'+mm];return cc&&cc[ckFilter];}) : months.slice();
-    months.forEach(mm=>{const f=ipcFactor(mm);
+    months.forEach(mm=>{const f=ipcFactor(mm),k25=_k('2025',mm),k26=_k('2026',mm);
       if(active.indexOf(mm)>=0){
         const c25all=RP2025_CANAL[mm]||{};
-        Object.keys(c25all).forEach(ck=>{if(ckFilter&&ck!==ckFilter)return;const cats=c25all[ck];for(const cat in cats){const o=r25[cat]||(r25[cat]={tv:0,qty:0});o.tv+=cats[cat].tv;o.qty+=cats[cat].qty;r25a[cat]=(r25a[cat]||0)+cats[cat].tv*f;}});
+        Object.keys(c25all).forEach(ck=>{if(ckFilter&&ck!==ckFilter)return;const cats=c25all[ck];for(const cat in cats){const o=r25[cat]||(r25[cat]={tv:0,qty:0});o.tv+=cats[cat].tv*k25;o.qty+=cats[cat].qty;r25a[cat]=(r25a[cat]||0)+cats[cat].tv*k25*f;}});
       }
       const cc=RUBROPROV_D['2026-'+mm]||{};
-      Object.keys(cc).forEach(ck=>{if(ckFilter&&ck!==ckFilter)return;const cats=cc[ck];for(const cat in cats){const a=cats[cat];const o=r26[cat]||(r26[cat]={tv:0,qty:0});o.tv+=a[1];o.qty+=a[2];}});
+      Object.keys(cc).forEach(ck=>{if(ckFilter&&ck!==ckFilter)return;const cats=cc[ck];for(const cat in cats){const a=cats[cat];const o=r26[cat]||(r26[cat]={tv:0,qty:0});o.tv+=a[1]*k26;o.qty+=a[2];}});
     });
     return {r25,r25a,r26,active};
   }
@@ -2718,8 +2757,8 @@ function renderRPCompare(){
         <span><i class="ti ti-${total?'sum':'building-store'}" style="font-size:16px;margin-right:7px;vertical-align:-2px"></i>${label}${anote?`<span style="font-weight:700;font-size:14px;color:#c0392b">${anote}</span>`:''}</span></div>
       <table class="prov-table rpcomp">
         <thead>
-          <tr><th rowspan="2">Rubro</th><th rowspan="2">Proveedor</th><th colspan="2" style="text-align:center;background:#e2efe9!important;color:#1f6b52!important">Cantidad</th><th colspan="3" style="text-align:center;background:#f5e9da!important;color:#8a5a2b!important">Facturación s/IVA</th><th colspan="3" style="text-align:center;background:#e3e9f2!important;color:#274d80!important">Ticket promedio</th><th rowspan="2" style="text-align:right">% '26</th></tr>
-          <tr><th style="text-align:right;background:#eef6f2!important;color:#3f8266!important">2025</th><th style="text-align:right;background:#eef6f2!important;color:#3f8266!important">2026</th><th style="text-align:right;background:#faf1e6!important;color:#a5764a!important">2025 Aj.IPC</th><th style="text-align:right;background:#faf1e6!important;color:#a5764a!important">2026</th><th style="text-align:right;background:#faf1e6!important;color:#a5764a!important">Var. real</th><th style="text-align:right;background:#eef2f9!important;color:#3f5f8f!important">2025</th><th style="text-align:right;background:#eef2f9!important;color:#3f5f8f!important">2026</th><th style="text-align:right;background:#eef2f9!important;color:#3f5f8f!important">Var.</th></tr>
+          <tr><th rowspan="2">Rubro</th><th rowspan="2">Proveedor</th><th colspan="2" style="text-align:center;background:#e2efe9!important;color:#1f6b52!important">Cantidad</th><th colspan="3" style="text-align:center;background:#f5e9da!important;color:#8a5a2b!important">Facturación s/IVA${_usd?' · USD':''}</th><th colspan="3" style="text-align:center;background:#e3e9f2!important;color:#274d80!important">Ticket promedio</th><th rowspan="2" style="text-align:right">% '26</th></tr>
+          <tr><th style="text-align:right;background:#eef6f2!important;color:#3f8266!important">2025</th><th style="text-align:right;background:#eef6f2!important;color:#3f8266!important">2026</th><th style="text-align:right;background:#faf1e6!important;color:#a5764a!important">${_usd?'2025 USD':'2025 Aj.IPC'}</th><th style="text-align:right;background:#faf1e6!important;color:#a5764a!important">2026</th><th style="text-align:right;background:#faf1e6!important;color:#a5764a!important">${_usd?'Var. USD':'Var. real'}</th><th style="text-align:right;background:#eef2f9!important;color:#3f5f8f!important">2025</th><th style="text-align:right;background:#eef2f9!important;color:#3f5f8f!important">2026</th><th style="text-align:right;background:#eef2f9!important;color:#3f5f8f!important">Var.</th></tr>
         </thead>
         <tbody>${body}
           <tr class="cobr-total-row" style="font-size:14px"><td colspan="2">Total ${label}</td><td style="text-align:right;background:#dcefe6!important;color:#1f6b52!important">${tq25.toLocaleString('es-AR')}</td><td style="text-align:right;background:#dcefe6!important;color:#1f6b52!important">${tq26.toLocaleString('es-AR')}</td><td style="text-align:right;background:#f6e8d7!important;color:#8a5a2b!important">${fmt(taj)}</td><td style="text-align:right;background:#f6e8d7!important;color:#8a5a2b!important">${fmt(t26)}</td><td style="text-align:right;background:#f6e8d7!important;color:${gcol(t26,taj)}!important">${gv(t26,taj)}</td><td style="text-align:right;background:#e3ebf6!important;color:#274d80!important">${fmt(tk25T)}</td><td style="text-align:right;background:#e3ebf6!important;color:#274d80!important">${fmt(tk26T)}</td><td style="text-align:right;background:#e3ebf6!important;color:#274d80!important">${(avgTV>=0?'+':'')+avgTV.toFixed(1)}%</td><td style="text-align:right">100%</td></tr>
@@ -2748,8 +2787,8 @@ function renderRPCompare(){
     return `<div class="rpc2-card" style="border:1px solid ${chTint(c,0.55)};background:${chTint(c,0.97)}">`
       +`<div class="rpc2-hd" style="background:${chTint(c,0.80)};color:${c}"><i class="ti ti-building-store" style="font-size:13px;margin-right:6px;vertical-align:-2px"></i>${label}${anote?`<span style="font-weight:700;font-size:12px;color:#c0392b">${anote}</span>`:''}</div>`
       +`<table class="rpc2-tbl"><colgroup><col style="width:29%"><col style="width:9%"><col style="width:9%"><col style="width:20.5%"><col style="width:20.5%"><col style="width:7%"><col style="width:5%"></colgroup>`
-      +`<thead><tr><th rowspan="2" style="text-align:left;vertical-align:bottom">Rubro / Proveedor</th><th colspan="2" style="text-align:center;background:${chTint(c,0.85)}">Cantidad</th><th colspan="2" style="text-align:center;background:${chTint(c,0.85)}">Facturación s/IVA</th><th rowspan="2" style="vertical-align:bottom">Var.</th><th rowspan="2" style="vertical-align:bottom">%</th></tr>`
-      +`<tr><th style="color:${g25}">2025</th><th>2026</th><th style="color:${g25}">2025 aj.</th><th>2026</th></tr></thead>`
+      +`<thead><tr><th rowspan="2" style="text-align:left;vertical-align:bottom">Rubro / Proveedor</th><th colspan="2" style="text-align:center;background:${chTint(c,0.85)}">Cantidad</th><th colspan="2" style="text-align:center;background:${chTint(c,0.85)}">Facturación s/IVA${_usd?' · USD':''}</th><th rowspan="2" style="vertical-align:bottom">Var.</th><th rowspan="2" style="vertical-align:bottom">%</th></tr>`
+      +`<tr><th style="color:${g25}">2025</th><th>2026</th><th style="color:${g25}">${_usd?'2025':'2025 aj.'}</th><th>2026</th></tr></thead>`
       +`<tbody>${body}${totrow}</tbody></table></div>`;
   }
   const RPC2_CSS='<style>'
@@ -2770,7 +2809,8 @@ function renderRPCompare(){
   let totalHtml=renderBlock('TODOS LOS CANALES',compute(null),true,null);
   let chHtml=CANALES.map(([ck,label])=>renderBlockCompact(label,compute(ck),ck)).filter(Boolean).join('');
   var _pb=document.getElementById('rpPeriodBox');
-  if(_pb)_pb.innerHTML=`<div class="rp-period">Período: <strong style="color:var(--petrol,#0E3B43)">${per}</strong> · 2025 ajustado por IPC interanual INDEC${estim?' · mes en curso con IPC del mes anterior (estimado)':''}</div>`;
+  if(_pb)_pb.innerHTML=`<div class="rp-period">Período: <strong style="color:var(--petrol,#0E3B43)">${per}</strong>${_usd?' · en USD, al dólar de pricing de cada mes (sin IPC)':(' · 2025 ajustado por IPC interanual INDEC'+(estim?' · mes en curso con IPC del mes anterior (estimado)':''))}</div>`;
+  try{var _hs=document.getElementById('rpHdrS');if(_hs)_hs.textContent=_usd?'· por canal · 2025 vs 2026 · facturación en USD (dólar de pricing)':'· por canal · 2025 vs 2026 · facturación ajustada por IPC';}catch(e){}
   document.getElementById('rpCompWrap').innerHTML=`${RPC2_CSS}<div class="rp-grid">${totalHtml||''}</div><div class="rpc2-grid">${chHtml||'<div class="prov-empty">Sin datos</div>'}</div>`;
 }
 function toggleRP25(){ var b=document.getElementById('rp25Import'); if(b) b.style.display = (b.style.display==='none'||!b.style.display) ? 'flex' : 'none'; }
@@ -7941,7 +7981,7 @@ function updPeriodoBar(){
     }catch(e){ txt='—'; }
     txt='Período: '+txt;
   } else if(page==='fin'){ col=amber; icon='ti-calendar-month'; var fl=(typeof MES_LABEL!=='undefined'&&MES_LABEL[finMes])?MES_LABEL[finMes]:(finMes==='all'?'mes actual':finMes); txt='Mes: '+fl; }
-  else if(page==='comp'){ col=amber; icon='ti-calendar-stats'; txt=(cmpSel==='YTD')?'Acumulado YTD 2026':('Mes: '+((typeof MN!=='undefined'&&MN[parseInt(cmpSel)-1])||cmpSel)+' 2026'); }
+  else if(page==='comp'||page==='compusd'){ col=amber; icon='ti-calendar-stats'; txt=(cmpSel==='YTD')?'Acumulado YTD 2026':('Mes: '+((typeof MN!=='undefined'&&MN[parseInt(cmpSel)-1])||cmpSel)+' 2026'); if(page==='compusd')txt+=' · en USD'; }
   else if(page==='cajas'){ col=amber; icon='ti-calendar-week'; var cw=(typeof cajasSemana!=='undefined'&&cajasSemana)?cajasSemana.split('-').reverse().join('/'):'—'; txt='Semana: '+cw; }
   else if(page==='stock'){ col=amber; icon='ti-calendar-month'; txt='Análisis mensual · mes a mes'; }
   else if(page==='salidas'){ col=amber; icon='ti-calendar-event'; try{ if(typeof salidasSS!=='undefined'&&(salidasSS||salidasSE)){var a=salidasSS,b=salidasSE||salidasSS; if(a>b){var t=a;a=b;b=t;} txt='Período: '+(a===b?fmtDMY(a):fmtDMY(a)+' al '+fmtDMY(b));} else {txt='Todo el período cargado';} }catch(e){ txt='Período propio'; } }
@@ -7953,9 +7993,13 @@ function updPeriodoBar(){
 function showTab(page,btn){if(!_pagesReady)assignPages();
   window.__rsemPage=page; try{renderCalRef();}catch(e){} try{updPeriodoBar();}catch(e){}
   var els=document.querySelectorAll('[data-page]');
-  for(var i=0;i<els.length;i++){els[i].style.display=(els[i].getAttribute('data-page')===page)?'':'none';}
+  // "YTD USD" reusa la MISMA solapa Comparativa YTD (mismos cuadros), re-renderizada en dólares.
+  var _usdT=(page==='compusd'), _dom=_usdT?'comp':page;
+  for(var i=0;i<els.length;i++){els[i].style.display=(els[i].getAttribute('data-page')===_dom)?'':'none';}
+  if(_dom==='comp' && ytdUsd!==_usdT){ ytdUsd=_usdT; try{renderYTD();}catch(e){} try{renderRPCompare();}catch(e){} }
+  if(_usdT){ try{renderUsdTc();}catch(e){} }
   var bs=document.querySelectorAll('.tabnav-btn');for(var j=0;j<bs.length;j++)bs[j].classList.remove('act');
-  if(btn)btn.classList.add('act'); else {var m={comp:0,fact:1,evol:2,eventos:3,fin:4,origen:5,prod:6,prov:7,cobr:8,vend:9,salidas:10,cajas:11,impo:12,stock:13,logistica:14,objetivos:15};if(bs[m[page]])bs[m[page]].classList.add('act');}
+  if(btn)btn.classList.add('act'); else {var m={comp:0,compusd:1,fact:2,evol:3,eventos:4,fin:5,origen:6,prod:7,prov:8,cobr:9,vend:10,salidas:11,cajas:12,impo:13,stock:14,logistica:15,objetivos:16};if(bs[m[page]])bs[m[page]].classList.add('act');}
   try{window.scrollTo({top:0,behavior:'auto'});}catch(e){}
   setTimeout(function(){var cvs=document.querySelectorAll('canvas');for(var k=0;k<cvs.length;k++){try{var c=Chart.getChart(cvs[k]);if(c&&cvs[k].offsetParent!==null)c.resize();}catch(e){}}},50);}
 /* auto-render deshabilitado: el render ocurre tras el login de Supabase (ver rsemBoot) */
@@ -8084,6 +8128,7 @@ function rsemSnapObj(){
     logistica:{LOG_D:g('LOG_D')},
     hist:{YTD_2025:g('YTD_2025'),RP2025_CANAL:g('RP2025_CANAL'),RP2025M:g('RP2025M'),EVOL_2025:g('EVOL_2025'),CYBER_AR:g('CYBER_AR'),CYBER_WEB_DATES:g('CYBER_WEB_DATES')},
     biblia:{BIBLIA_INAL:g('BIBLIA_INAL')},
+    usd:{USD_TC:g('USD_TC')},
     fotos:Object.assign({},(typeof prodImgUser!=='undefined'?prodImgUser:{})),
     notas:{arMayoristaNotas:localStorage.getItem('arMayoristaNotas'),cajasNotas:localStorage.getItem('cajasNotas')}
   };
@@ -8093,6 +8138,7 @@ function rsemApplySnap(s){
   try{if(s.notas){if(s.notas.arMayoristaNotas)localStorage.setItem('arMayoristaNotas',s.notas.arMayoristaNotas);if(s.notas.cajasNotas)localStorage.setItem('cajasNotas',s.notas.cajasNotas);}}catch(e){}
   try{if(s.hist){if(s.hist.YTD_2025)YTD_2025=s.hist.YTD_2025;if(s.hist.RP2025_CANAL)RP2025_CANAL=s.hist.RP2025_CANAL;if(s.hist.RP2025M)RP2025M=s.hist.RP2025M;if(s.hist.EVOL_2025)EVOL_2025=s.hist.EVOL_2025;if(s.hist.CYBER_AR)CYBER_AR=s.hist.CYBER_AR;if(s.hist.CYBER_WEB_DATES)CYBER_WEB_DATES=s.hist.CYBER_WEB_DATES;}}catch(e){}
   try{if(s.biblia&&s.biblia.BIBLIA_INAL)BIBLIA_INAL=s.biblia.BIBLIA_INAL;}catch(e){}
+  try{if(s.usd&&s.usd.USD_TC)USD_TC=s.usd.USD_TC;}catch(e){}
   try{if(s.cajas&&s.cajas.CAJAS_D)CAJAS_D=s.cajas.CAJAS_D;}catch(e){}
   try{if(s.cajas&&s.cajas.AR_MAYORISTA_D)AR_MAYORISTA_D=s.cajas.AR_MAYORISTA_D;}catch(e){}
   try{if(s.cajas&&s.cajas.RENTAB_D)RENTAB_D=s.cajas.RENTAB_D;}catch(e){}
